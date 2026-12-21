@@ -43,7 +43,7 @@ This project uses Flask and a Python model, so GitHub Pages cannot run it direct
 3. Wait for the build and deploy to finish; Render will provide a public `onrender.com` URL.
 4. Add that URL to the repository's **About** website field so visitors can open and try the demo.
 
-The Blueprint trains the model during the build and starts the app with Gunicorn. Live TLS/RDAP checks are disabled on this public deployment; URL scoring and pasted-HTML analysis remain available. Do not submit private URLs or sensitive HTML to a public demo. The Render service uses manual deploys by default so a repository push does not unexpectedly redeploy every user's service.
+The Blueprint uses Render's free web-service plan, trains the model during the build, and starts the app with Gunicorn. Free services spin down after 15 minutes without traffic, so the first visit after idle may take about a minute. Live TLS/RDAP checks are disabled on this public deployment; URL scoring and pasted-HTML analysis remain available. Do not submit private URLs or sensitive HTML to a public demo. The Render service uses manual deploys by default so a repository push does not unexpectedly redeploy every user's service.
 
 ## Use a better dataset
 
