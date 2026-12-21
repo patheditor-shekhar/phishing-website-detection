@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b12">
+  <title>Phantom Trace | Phishing URL Detection</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", "Arial", sans-serif;
+      color: #eef4fa;
+      background: #080b12;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --cyan: #62f5e2;
+      --pink: #ff4d9d;
+      --muted: #8895a7;
+      --panel: rgba(15, 21, 32, .9);
+      --line: rgba(134, 160, 181, .17);
+      --mono: "Cascadia Code", "Consolas", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 78% 12%, rgba(35, 183, 180, .1), transparent 31rem),
+        radial-gradient(ellipse at 8% 77%, rgba(167, 47, 126, .09), transparent 28rem),
+        #080b12;
+    }
+
+    body::before {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      background-image: linear-gradient(rgba(138, 175, 197, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(138, 175, 197, .035) 1px, transparent 1px);
+      background-size: 48px 48px;
+      content: "";
+      pointer-events: none;
+      mask-image: linear-gradient(to bottom, black, transparent 90%);
+    }
+
+    button, input { font: inherit; }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      width: min(1120px, calc(100% - 48px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      min-height: 84px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: #f3f7fb;
+      font-size: .88rem;
+      font-weight: 750;
+      letter-spacing: .13em;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 35px;
+      height: 35px;
+      place-items: center;
+      border: 1px solid rgba(98, 245, 226, .42);
+      border-radius: 10px 3px 10px 3px;
+      color: var(--cyan);
+      box-shadow: inset 0 0 15px rgba(98, 245, 226, .07), 0 0 18px rgba(98, 245, 226, .06);
+    }
+
+    .brand-mark svg { width: 19px; height: 19px; }
+
+    .model-status, .eyebrow, .field-label, .metric-label, .footer-note {
+      font-family: var(--mono);
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    .model-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: #bac5d2;
+      font-size: .67rem;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 260px;
+      align-items: center;
+      gap: 46px;
+      padding: 82px 0 44px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 22px;
+      color: var(--cyan);
+      font-size: .68rem;
+    }
+
+    .eyebrow::before {
+      width: 25px;
+      height: 1px;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+      content: "";
+    }
+
+    h1 {
+      max-width: 730px;
+      margin: 0;
+      font-size: clamp(2.7rem, 6vw, 5rem);
+      font-weight: 760;
+      letter-spacing: -.065em;
+      line-height: .99;
+    }
+
+    h1 span {
+      color: var(--cyan);
+      text-shadow: 0 0 24px rgba(98, 245, 226, .23);
+    }
+
+    .hero-copy {
+      max-width: 555px;
+      margin: 22px 0 0;
+      color: #9aa8b8;
+      font-size: 1rem;
+      line-height: 1.75;
+    }
+
+    .radar {
+      position: relative;
+      display: grid;
+      width: 228px;
+      aspect-ratio: 1;
+      justify-self: center;
+      place-items: center;
+      border: 1px solid rgba(98, 245, 226, .14);
+      border-radius: 50%;
+      background: repeating-radial-gradient(circle, transparent 0 29px, rgba(98, 245, 226, .11) 30px, transparent 31px);
+    }
+
+    .radar::before, .radar::after {
+      position: absolute;
+      inset: 14%;
+      border: 1px solid rgba(98, 245, 226, .11);
+      border-radius: 50%;
+      content: "";
+    }
+
+    .radar::after {
+      inset: 0;
+      border-color: transparent;
+      background: conic-gradient(from 25deg, transparent 0 78%, rgba(98, 245, 226, .13) 91%, transparent);
+      animation: radar-turn 9s linear infinite;
+    }
+
+    .radar-core {
+      display: grid;
+      width: 64px;
+      height: 64px;
+      place-items: center;
+      border: 1px solid rgba(98, 245, 226, .45);
+      border-radius: 50%;
+      background: rgba(98, 245, 226, .07);
+      color: var(--cyan);
+      box-shadow: 0 0 34px rgba(98, 245, 226, .14), inset 0 0 22px rgba(98, 245, 226, .08);
+    }
+
+    .radar-core svg { width: 30px; height: 30px; }
+
+    .radar-label {
+      position: absolute;
+      right: -17px;
+      bottom: 17px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      background: #0c111a;
+      color: #9aa8b8;
+      font: .6rem var(--mono);
+      letter-spacing: .1em;
+    }
+
+    .scanner {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(134, 160, 181, .23);
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(19, 27, 40, .97), rgba(11, 15, 23, .97));
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .28), 0 0 45px rgba(36, 175, 174, .045);
+    }
+
+    .scanner::before {
+      position: absolute;
+      top: 0;
+      left: 28px;
+      width: 72px;
+      height: 1px;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+      content: "";
+    }
+
+    .scanner-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 21px 25px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .scanner-title {
+      margin: 0;
+      color: #e7edf4;
+      font-size: .82rem;
+      font-weight: 650;
+      letter-spacing: .025em;
+    }
+
+    .local-tag {
+      padding: 6px 8px;
+      border: 1px solid rgba(98, 245, 226, .2);
+      border-radius: 3px;
+      color: var(--cyan);
+      font: .58rem var(--mono);
+      letter-spacing: .07em;
+    }
+
+    .scanner-body { padding: 25px; }
+
+    .field-label {
+      display: block;
+      margin: 0 0 11px;
+      color: #8795a7;
+      font-size: .63rem;
+    }
+
+    .input-wrap {
+      display: flex;
+      min-height: 60px;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 7px 6px 16px;
+      border: 1px solid rgba(134, 160, 181, .27);
+      border-radius: 6px;
+      background: rgba(4, 8, 14, .72);
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .input-wrap:focus-within {
+      border-color: rgba(98, 245, 226, .72);
+      box-shadow: 0 0 0 3px rgba(98, 245, 226, .08), 0 0 25px rgba(98, 245, 226, .07);
+    }
+
+    .input-icon {
+      flex: 0 0 auto;
+      width: 18px;
+      height: 18px;
+      color: #728396;
+    }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #edf5fa;
+      font-family: var(--mono);
+      font-size: .84rem;
+    }
+
+    input::placeholder { color: #5f6b7b; opacity: 1; }
+
+    button {
+      display: inline-flex;
+      flex: 0 0 auto;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 16px;
+      border: 1px solid rgba(98, 245, 226, .6);
+      border-radius: 4px;
+      background: var(--cyan);
+      color: #06100f;
+      cursor: pointer;
+      font-size: .73rem;
+      font-weight: 800;
+      letter-spacing: .065em;
+      text-transform: uppercase;
+      transition: background .2s, box-shadow .2s, transform .2s;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      background: #8bfff1;
+      box-shadow: 0 0 22px rgba(98, 245, 226, .24);
+    }
+
+    button:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 3px;
+    }
+
+    button svg { width: 16px; height: 16px; }
+
+    .input-hint {
+      margin: 11px 0 0;
+      color: #6f7c8e;
+      font-size: .72rem;
+    }
+
+    .html-input {
+      margin-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .html-input summary {
+      padding: 16px 0 10px;
+      color: #b7c3d0;
+      cursor: pointer;
+      font-size: .78rem;
+      font-weight: 650;
+    }
+
+    .html-input summary::marker { color: var(--cyan); }
+
+    .html-input p, .network-option p {
+      margin: 0 0 10px;
+      color: #788699;
+      font-size: .7rem;
+      line-height: 1.55;
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 130px;
+      resize: vertical;
+      padding: 12px;
+      border: 1px solid rgba(134, 160, 181, .25);
+      border-radius: 5px;
+      outline: 0;
+      background: rgba(4, 8, 14, .72);
+      color: #cbd6e0;
+      font: .73rem/1.5 var(--mono);
+    }
+
+    textarea:focus-visible {
+      border-color: rgba(98, 245, 226, .72);
+      box-shadow: 0 0 0 3px rgba(98, 245, 226, .08);
+    }
+
+    .network-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 17px;
+      padding: 13px;
+      border: 1px solid rgba(134, 160, 181, .17);
+      border-radius: 5px;
+      background: rgba(5, 9, 15, .38);
+      cursor: pointer;
+    }
+
+    .network-option input {
+      width: 15px;
+      height: 15px;
+      flex: 0 0 auto;
+      margin: 2px 0 0;
+      accent-color: var(--cyan);
+    }
+
+    .network-option strong {
+      display: block;
+      margin-bottom: 5px;
+      color: #b7c3d0;
+      font-size: .73rem;
+    }
+
+    .network-option p { margin: 0; }
+
+    .signal-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin-top: 21px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(5, 9, 15, .45);
+    }
+
+    .signal {
+      min-height: 60px;
+      padding: 12px 15px;
+    }
+
+    .signal + .signal { border-left: 1px solid var(--line); }
+
+    .signal strong {
+      display: block;
+      margin-bottom: 6px;
+      color: #e0e8ef;
+      font: 600 .75rem var(--mono);
+    }
+
+    .signal span {
+      color: #738195;
+      font-size: .65rem;
+    }
+
+    .result, .error, .notice {
+      margin-top: 22px;
+      border-radius: 7px;
+    }
+
+    .error {
+      padding: 14px 16px;
+      border: 1px solid rgba(255, 77, 157, .35);
+      background: rgba(255, 77, 157, .08);
+      color: #ff9fc6;
+      font-size: .88rem;
+    }
+
+    .result {
+      --result-color: var(--cyan);
+      padding: 20px;
+      border: 1px solid rgba(98, 245, 226, .24);
+      background: linear-gradient(120deg, rgba(98, 245, 226, .07), rgba(12, 17, 26, .8) 65%);
+    }
+
+    .result.phishing {
+      --result-color: var(--pink);
+      border-color: rgba(255, 77, 157, .34);
+      background: linear-gradient(120deg, rgba(255, 77, 157, .09), rgba(12, 17, 26, .8) 65%);
+    }
+
+    .result-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .result-kicker {
+      margin: 0 0 6px;
+      color: #8290a1;
+      font: .6rem var(--mono);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .result h2 {
+      margin: 0;
+      color: var(--result-color);
+      font-size: 1.3rem;
+      letter-spacing: -.02em;
+    }
+
+    .score {
+      flex: 0 0 auto;
+      color: #f1f5f8;
+      font: 700 1rem var(--mono);
+      text-align: right;
+    }
+
+    .score small {
+      display: block;
+      margin-top: 5px;
+      color: #8795a7;
+      font: .56rem var(--mono);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .risk-track {
+      height: 4px;
+      margin: 18px 0 20px;
+      overflow: hidden;
+      border-radius: 8px;
+      background: rgba(180, 195, 207, .12);
+    }
+
+    .risk-fill {
+      width: {{ (result.risk_score * 100)|round(1) if result else 0 }}%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--result-color);
+      box-shadow: 0 0 12px var(--result-color);
+    }
+
+    .indicators-title {
+      margin: 0 0 10px;
+      color: #9ba8b7;
+      font: .62rem var(--mono);
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    .indicators {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .indicators li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      color: #c3ccd5;
+      font-size: .78rem;
+      line-height: 1.55;
+    }
+
+    .indicators li::before {
+      flex: 0 0 auto;
+      width: 5px;
+      height: 5px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--result-color);
+      box-shadow: 0 0 8px var(--result-color);
+      content: "";
+    }
+
+    .extra-analysis {
+      margin-top: 18px;
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: rgba(5, 9, 15, .42);
+    }
+
+    .extra-analysis h3 {
+      margin: 0 0 13px;
+      color: #d7e0e8;
+      font: 600 .68rem var(--mono);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .network-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .network-check {
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: rgba(14, 20, 29, .72);
+    }
+
+    .network-check strong {
+      display: block;
+      margin-bottom: 7px;
+      color: #aab7c5;
+      font: .61rem var(--mono);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .network-check span {
+      color: var(--cyan);
+      font-size: .75rem;
+      font-weight: 700;
+    }
+
+    .network-check .status-failed, .network-check .status-blocked { color: var(--pink); }
+    .network-check .status-unavailable, .network-check .status-skipped { color: #d0b879; }
+
+    .network-check p {
+      margin: 7px 0 0;
+      color: #8794a4;
+      font-size: .69rem;
+      line-height: 1.5;
+    }
+
+    .extra-note {
+      margin: 12px 0 0;
+      color: #738195;
+      font-size: .66rem;
+      line-height: 1.55;
+    }
+
+    .notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 15px 17px;
+      border: 1px solid var(--line);
+      background: rgba(11, 16, 24, .65);
+      color: #8592a3;
+      font-size: .72rem;
+      line-height: 1.65;
+    }
+
+    .notice svg {
+      flex: 0 0 auto;
+      width: 16px;
+      height: 16px;
+      margin-top: 1px;
+      color: #b6a36a;
+    }
+
+    .notice p { margin: 0; }
+
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 26px 0 30px;
+      color: #566274;
+      font: .59rem var(--mono);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .footer-accent { color: #758394; }
+
+    .team-credit {
+      display: flex;
+      flex: 0 0 100%;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      color: #8794a4;
+      font: .7rem/1.5 "Segoe UI", "Arial", sans-serif;
+      letter-spacing: .01em;
+      text-transform: none;
+    }
+
+    .team-label {
+      color: var(--cyan);
+      font: .58rem/1.8 var(--mono);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    @keyframes radar-turn { to { transform: rotate(360deg); } }
+
+    @media (max-width: 760px) {
+      .hero {
+        grid-template-columns: minmax(0, 1fr) 170px;
+        gap: 20px;
+        padding-top: 64px;
+      }
+
+      .radar { width: 155px; }
+      .radar-label { right: -9px; font-size: .52rem; }
+      h1 { font-size: clamp(2.6rem, 8vw, 4rem); }
+      .input-wrap { flex-wrap: wrap; padding: 12px; }
+      .input-wrap input { flex: 1 1 calc(100% - 34px); }
+      .input-wrap button { width: 100%; }
+    }
+
+    @media (max-width: 540px) {
+      .shell { width: min(100% - 32px, 460px); }
+      .topbar { min-height: 70px; }
+      .brand { font-size: .75rem; }
+      .model-status { font-size: .55rem; }
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 22px;
+        padding: 54px 0 30px;
+      }
+
+      .hero-copy { margin-top: 17px; font-size: .91rem; }
+      .radar { display: none; }
+      .scanner-head { padding: 18px; }
+      .scanner-body { padding: 18px; }
+      .signal { padding: 11px 9px; }
+      .signal strong { font-size: .66rem; }
+      .signal span { font-size: .59rem; }
+      .result { padding: 17px; }
+      .footer { flex-direction: column; gap: 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="Phantom Trace home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.8 20 6v5.3c0 5.2-3.4 8.5-8 10-4.6-1.5-8-4.8-8-10V6l8-3.2Z" stroke="currentColor" stroke-width="1.5"/>
+            <path d="m8.6 12 2.2 2.2 4.8-5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+          </svg>
+        </span>
+        Phantom Trace
+      </a>
+      <div class="model-status"><span class="status-dot" aria-hidden="true"></span> Local model ready</div>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Link intelligence / 001</p>
+        <h1 id="page-title">Trust the <span>signal.</span><br>Not the link.</h1>
+        <p class="hero-copy">Inspect a URL for suspicious patterns before you click. By default, analysis stays local and the link is never opened. Optional network checks are clearly marked.</p>
+      </div>
+      <div class="radar" aria-hidden="true">
+        <div class="radar-core">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.8 20 6v5.3c0 5.2-3.4 8.5-8 10-4.6-1.5-8-4.8-8-10V6l8-3.2Z" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M12 7v5l3 2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"/>
+          </svg>
+        </div>
+        <span class="radar-label">14 URL SIGNALS</span>
+      </div>
+    </section>
+
+    <main>
+      <section class="scanner" aria-labelledby="scanner-title">
+        <div class="scanner-head">
+          <h2 class="scanner-title" id="scanner-title">URL threat scanner</h2>
+          <span class="local-tag">LOCAL ANALYSIS</span>
+        </div>
+        <div class="scanner-body">
+          <form method="post" action="{{ url_for('check_url') }}">
+            <label class="field-label" for="url-input">Target URL</label>
+            <div class="input-wrap">
+              <svg class="input-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                <path d="M10 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7M14 10.5a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 19.2l1.7-1.7" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/>
+              </svg>
+              <input id="url-input" type="text" name="url" placeholder="https://example.com" value="{{ submitted_url or '' }}" autocomplete="url" autocapitalize="none" spellcheck="false" required>
+              <button type="submit">
+                Scan URL
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                  <path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+                </svg>
+              </button>
+            </div>
+            <p class="input-hint">Paste a link to check its URL structure. You can omit https://.</p>
+
+            <details class="html-input">
+              <summary>Analyze pasted webpage HTML (optional)</summary>
+              <p>Paste page source to count forms, password fields, scripts, external hosts, and selected script patterns. HTML is treated as text; scripts are never executed.</p>
+              <label class="field-label" for="page-html">Page source</label>
+              <textarea id="page-html" name="page_html" maxlength="{{ max_html_length or 200000 }}" placeholder="Paste HTML source here...">{{ submitted_html or '' }}</textarea>
+            </details>
+
+            <label class="network-option">
+              <input type="checkbox" name="network_checks" {% if network_checks %}checked{% endif %}>
+              <span>
+                <strong>Check TLS certificate and domain registration</strong>
+                <p>Optional: connects to the public host on port 443 and queries public IANA/RDAP services for its registration date. Private or local IP addresses are blocked; the webpage is never fetched.</p>
+              </span>
+            </label>
+          </form>
+
+          <div class="signal-row" aria-label="Analysis scope">
+            <div class="signal"><strong>URL</strong><span>Pattern analysis</span></div>
+            <div class="signal"><strong>HTML</strong><span>Pasted only</span></div>
+            <div class="signal"><strong>NETWORK</strong><span>Opt-in only</span></div>
+          </div>
+
+          {% if error %}
+          <div class="error" role="alert">{{ error }}</div>
+          {% endif %}
+
+          {% if result %}
+          <section class="result {{ result.prediction }}" aria-live="polite" aria-labelledby="result-title">
+            <div class="result-heading">
+              <div>
+                <p class="result-kicker">Scan result / URL classification</p>
+                <h2 id="result-title">{{ result.prediction|capitalize }}</h2>
+              </div>
+              <div class="score">
+                {{ "%.1f"|format(result.risk_score * 100) }}%
+                <small>Phishing risk</small>
+              </div>
+            </div>
+            <div class="risk-track" role="img" aria-label="Phishing risk score {{ "%.1f"|format(result.risk_score * 100) }} percent">
+              <div class="risk-fill"></div>
+            </div>
+            <p class="extra-note">This model score uses URL features only. Optional HTML and network results below are separate signals and do not change the trained model prediction.</p>
+            <h3 class="indicators-title">Observed URL indicators</h3>
+            <ul class="indicators">{% for indicator in result.indicators %}<li>{{ indicator }}</li>{% endfor %}</ul>
+          </section>
+
+          {% if result.page_analysis %}
+          <section class="extra-analysis" aria-labelledby="html-result-title">
+            <h3 id="html-result-title">Pasted HTML signals</h3>
+            <ul class="indicators">{% for indicator in result.page_analysis.indicators %}<li>{{ indicator }}</li>{% endfor %}</ul>
+            <p class="extra-note">Scripts were inspected as text only and were never executed.</p>
+          </section>
+          {% endif %}
+
+          {% if result.network_analysis %}
+          <section class="extra-analysis" aria-labelledby="network-result-title">
+            <h3 id="network-result-title">Opt-in network checks</h3>
+            <div class="network-grid">
+              <div class="network-check">
+                <strong>TLS certificate</strong>
+                <span class="status-{{ result.network_analysis.tls.status|lower }}">{{ result.network_analysis.tls.status }}</span>
+                <p>{{ result.network_analysis.tls.detail }}</p>
+              </div>
+              <div class="network-check">
+                <strong>Domain age / RDAP</strong>
+                <span class="status-{{ result.network_analysis.registration.status|lower }}">{{ result.network_analysis.registration.status }}</span>
+                <p>{{ result.network_analysis.registration.detail }}</p>
+              </div>
+            </div>
+            <p class="extra-note">For domain names, the registrable domain is sent to public RDAP services for a registration-date lookup. No page content is downloaded.</p>
+          </section>
+          {% endif %}
+          {% endif %}
+        </div>
+      </section>
+
+      <aside class="notice" aria-label="Important limitations">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+          <path d="M12 3 2.8 20h18.4L12 3Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/>
+          <path d="M12 9v4.5m0 3h.01" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/>
+        </svg>
+        <p><strong>Demo limitation:</strong> The model score is based on URL features only; pasted HTML and network checks are separate signals. Network checks are opt-in and contact the public domain and RDAP services. A low model score does not prove a site is safe.</p>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>Phantom Trace <span class="footer-accent">/ phishing URL detection</span></span>
+      <span>Analyze first. Click carefully.</span>
+      <div class="team-credit" aria-label="Project team">
+        <span class="team-label">Project team</span>
+        <span>Shekhar Singh Swaraj</span>
+        <span>Satayam Kumar</span>
+        <span>Sanjana Kumari</span>
+        <span>Saloni Kumari</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
