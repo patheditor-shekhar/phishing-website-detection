@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: phantom-trace
+    runtime: python
+    branch: main
+    buildCommand: pip install -r requirements.txt && python train_model.py
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 60 "app:create_app()"
+    healthCheckPath: /
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: ENABLE_NETWORK_CHECKS
+        value: "false"
