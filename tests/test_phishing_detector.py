@@ -2,6 +2,7 @@ import json
 import unittest
 from unittest.mock import patch
 
+from app import create_app
 from phishing_detector import (
     FEATURE_NAMES,
     MAX_HTML_LENGTH,
@@ -93,6 +94,26 @@ class ExtractFeaturesTests(unittest.TestCase):
         self.assertEqual(result["status"], "Available")
         self.assertIn("2020-01-02", result["detail"])
         https_get.assert_called_once()
+
+
+class PublicDemoConfigTests(unittest.TestCase):
+    def test_disabled_network_checks_are_hidden_and_rejected(self):
+        app = create_app(enable_network_checks=False)
+        client = app.test_client()
+
+        page = client.get("/")
+        self.assertNotIn(b'name="network_checks"', page.data)
+        self.assertIn(b"Live TLS and RDAP checks are disabled", page.data)
+
+        with patch("app.analyze_submission") as analyze:
+            response = client.post(
+                "/check",
+                data={"url": "https://example.com", "network_checks": "on"},
+            )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertIn(b"disabled on this public demo", response.data)
+        analyze.assert_not_called()
 
 
 if __name__ == "__main__":
