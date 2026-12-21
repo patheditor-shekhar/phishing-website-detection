@@ -782,6 +782,7 @@
               <textarea id="page-html" name="page_html" maxlength="{{ max_html_length or 200000 }}" placeholder="Paste HTML source here...">{{ submitted_html or '' }}</textarea>
             </details>
 
+            {% if network_enabled %}
             <label class="network-option">
               <input type="checkbox" name="network_checks" {% if network_checks %}checked{% endif %}>
               <span>
@@ -789,12 +790,15 @@
                 <p>Optional: connects to the public host on port 443 and queries public IANA/RDAP services for its registration date. Private or local IP addresses are blocked; the webpage is never fetched.</p>
               </span>
             </label>
+            {% else %}
+            <p class="input-hint">Live TLS and RDAP checks are disabled on this public demo. URL scoring and pasted-HTML analysis remain available.</p>
+            {% endif %}
           </form>
 
           <div class="signal-row" aria-label="Analysis scope">
             <div class="signal"><strong>URL</strong><span>Pattern analysis</span></div>
             <div class="signal"><strong>HTML</strong><span>Pasted only</span></div>
-            <div class="signal"><strong>NETWORK</strong><span>Opt-in only</span></div>
+            <div class="signal"><strong>NETWORK</strong><span>{% if network_enabled %}Opt-in only{% else %}Hosted off{% endif %}</span></div>
           </div>
 
           {% if error %}
@@ -856,7 +860,7 @@
           <path d="M12 3 2.8 20h18.4L12 3Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/>
           <path d="M12 9v4.5m0 3h.01" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/>
         </svg>
-        <p><strong>Demo limitation:</strong> The model score is based on URL features only; pasted HTML and network checks are separate signals. Network checks are opt-in and contact the public domain and RDAP services. A low model score does not prove a site is safe.</p>
+        <p><strong>Demo limitation:</strong> The model score is based on URL features only; pasted HTML and network checks are separate signals. {% if network_enabled %}Network checks are opt-in and contact the public domain and RDAP services.{% else %}Live network checks are disabled on this public demo.{% endif %} A low model score does not prove a site is safe.</p>
       </aside>
     </main>
 
